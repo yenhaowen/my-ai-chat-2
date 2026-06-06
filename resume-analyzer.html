@@ -1,0 +1,314 @@
+<!doctype html>
+<html lang="zh-TW">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>履歷分析器</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@400;600&family=DM+Mono:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --bg: #0f0f0d;
+        --surface: #1a1a16;
+        --border: #2e2e28;
+        --accent: #c8f060;
+        --accent-dim: #8aaa30;
+        --text: #e8e8e0;
+        --text-dim: #7a7a70;
+        --radius: 10px;
+      }
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      body {
+        font-family: "Noto Serif TC", serif;
+        background: var(--bg);
+        color: var(--text);
+        min-height: 100vh;
+        padding: 2.5rem 1.5rem;
+      }
+      header {
+        text-align: center;
+        margin-bottom: 2.5rem;
+      }
+      header h1 {
+        font-size: 2rem;
+        font-weight: 600;
+        letter-spacing: 0.04em;
+        color: var(--accent);
+      }
+      header p {
+        margin-top: 0.5rem;
+        color: var(--text-dim);
+        font-size: 0.95rem;
+      }
+      .container {
+        max-width: 860px;
+        margin: 0 auto;
+        display: flex;
+        flex-direction: column;
+        gap: 1.25rem;
+      }
+      .row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 1.25rem;
+      }
+      @media (max-width: 640px) {
+        .row {
+          grid-template-columns: 1fr;
+        }
+      }
+      .card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 1.25rem;
+      }
+      .card label {
+        display: block;
+        font-size: 0.78rem;
+        letter-spacing: 0.1em;
+        color: var(--accent-dim);
+        text-transform: uppercase;
+        margin-bottom: 0.75rem;
+      }
+      textarea {
+        width: 100%;
+        background: transparent;
+        border: none;
+        color: var(--text);
+        font-family: "DM Mono", monospace;
+        font-size: 0.85rem;
+        line-height: 1.7;
+        resize: none;
+        outline: none;
+        height: 220px;
+      }
+      textarea::placeholder {
+        color: var(--text-dim);
+      }
+
+      /* API Key row */
+      .key-row {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+      }
+      .key-row label {
+        font-size: 0.78rem;
+        letter-spacing: 0.1em;
+        color: var(--accent-dim);
+        text-transform: uppercase;
+        white-space: nowrap;
+      }
+      .key-row input {
+        flex: 1;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 0.6rem 1rem;
+        color: var(--text);
+        font-family: "DM Mono", monospace;
+        font-size: 0.85rem;
+        outline: none;
+      }
+      .key-row input:focus {
+        border-color: var(--accent-dim);
+      }
+
+      button {
+        width: 100%;
+        padding: 1rem;
+        background: var(--accent);
+        color: #0f0f0d;
+        border: none;
+        border-radius: var(--radius);
+        font-family: "Noto Serif TC", serif;
+        font-size: 1rem;
+        font-weight: 600;
+        cursor: pointer;
+        letter-spacing: 0.05em;
+        transition: opacity 0.2s;
+      }
+      button:hover {
+        opacity: 0.85;
+      }
+      button:disabled {
+        opacity: 0.4;
+        cursor: not-allowed;
+      }
+
+      #result-card {
+        display: none;
+        background: var(--surface);
+        border: 1px solid var(--accent-dim);
+        border-radius: var(--radius);
+        padding: 1.5rem;
+      }
+      #result-card .result-label {
+        font-size: 0.78rem;
+        letter-spacing: 0.1em;
+        color: var(--accent);
+        text-transform: uppercase;
+        margin-bottom: 1rem;
+      }
+      #result-text {
+        font-family: "DM Mono", monospace;
+        font-size: 0.88rem;
+        line-height: 1.9;
+        color: var(--text);
+        white-space: pre-wrap;
+      }
+      .loading-dots span {
+        display: inline-block;
+        animation: blink 1.2s infinite;
+        color: var(--accent);
+      }
+      .loading-dots span:nth-child(2) {
+        animation-delay: 0.2s;
+      }
+      .loading-dots span:nth-child(3) {
+        animation-delay: 0.4s;
+      }
+      @keyframes blink {
+        0%,
+        80%,
+        100% {
+          opacity: 0;
+        }
+        40% {
+          opacity: 1;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>履歷分析器</h1>
+      <p>貼上職缺與履歷，AI 幫你找出落差與改善方向</p>
+    </header>
+
+    <div class="container">
+      <!-- API Key -->
+      <div class="card">
+        <div class="key-row">
+          <label>API Key</label>
+          <input type="password" id="api-key" placeholder="sk-ant-..." />
+        </div>
+      </div>
+
+      <!-- 兩欄輸入 -->
+      <div class="row">
+        <div class="card">
+          <label>職缺描述</label>
+          <textarea
+            id="job"
+            placeholder="貼上職缺的工作內容、要求條件..."
+          ></textarea>
+        </div>
+        <div class="card">
+          <label>我的履歷</label>
+          <textarea
+            id="resume"
+            placeholder="貼上你的履歷內容、工作經歷、技能..."
+          ></textarea>
+        </div>
+      </div>
+
+      <button id="btn" onclick="analyze()">開始分析</button>
+
+      <!-- 結果 -->
+      <div id="result-card">
+        <div class="result-label">分析結果</div>
+        <div id="result-text"></div>
+      </div>
+    </div>
+
+    <script>
+      async function analyze() {
+        const apiKey = document.getElementById("api-key").value.trim();
+        const job = document.getElementById("job").value.trim();
+        const resume = document.getElementById("resume").value.trim();
+        const btn = document.getElementById("btn");
+        const resultCard = document.getElementById("result-card");
+        const resultText = document.getElementById("result-text");
+
+        if (!apiKey) {
+          alert("請填入 API Key");
+          return;
+        }
+        if (!job) {
+          alert("請填入職缺描述");
+          return;
+        }
+        if (!resume) {
+          alert("請填入履歷內容");
+          return;
+        }
+
+        btn.disabled = true;
+        btn.textContent = "分析中...";
+        resultCard.style.display = "block";
+        resultText.innerHTML =
+          '<span class="loading-dots"><span>●</span><span>●</span><span>●</span></span>';
+
+        const prompt = `你是一位資深的人資顧問與職涯教練，請幫我分析以下履歷是否符合這份職缺，並給出具體改善建議。
+
+【職缺描述】
+${job}
+
+【我的履歷】
+${resume}
+
+請依照以下格式回覆：
+
+1. 符合度評分（0-100分）與一句話總結
+2. 符合的部分（條列3-5點）
+3. 不足或落差的部分（條列3-5點）
+4. 具體改善建議（條列3-5點，要非常實際可執行）
+5. 履歷撰寫建議（針對這份職缺，哪些經歷要加強描述）
+
+請用繁體中文回覆，語氣專業但友善。`;
+
+        try {
+          const response = await fetch(
+            "https://api.anthropic.com/v1/messages",
+            {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                "x-api-key": apiKey,
+                "anthropic-version": "2023-06-01",
+                "anthropic-dangerous-direct-browser-access": "true",
+              },
+              body: JSON.stringify({
+                model: "claude-haiku-4-5-20251001",
+                max_tokens: 1500,
+                messages: [{ role: "user", content: prompt }],
+              }),
+            },
+          );
+
+          const data = await response.json();
+
+          if (data.content && data.content[0]) {
+            resultText.textContent = data.content[0].text;
+          } else {
+            resultText.textContent = "發生錯誤：" + JSON.stringify(data);
+          }
+        } catch (err) {
+          resultText.textContent = "連線失敗，請確認 API Key 是否正確。";
+          console.error(err);
+        }
+
+        btn.disabled = false;
+        btn.textContent = "重新分析";
+      }
+    </script>
+  </body>
+</html>
